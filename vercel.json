@@ -1,5 +1,5 @@
 {
-  "buildCommand": "sh build.sh",
+  "buildCommand": "echo \"Skipping build, deploying pre-compiled files\"",
   "outputDirectory": "build/web",
   "framework": null
 }
