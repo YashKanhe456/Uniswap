@@ -82,7 +82,7 @@ class _AdDetailsWidgetState extends State<AdDetailsWidget> with TickerProviderSt
   Widget build(BuildContext context) {
     return FutureBuilder<List<AdsRow>>(
       future: AdsTable().querySingleRow(
-        queryFn: (q) => q,
+        queryFn: (q) => q.eq('id', widget.ref ?? ''),
       ),
       builder: (context, snapshot) {
         // Customize what your widget looks like when it's loading.
@@ -102,9 +102,8 @@ class _AdDetailsWidgetState extends State<AdDetailsWidget> with TickerProviderSt
             ),
           );
         }
-        List<AdsRow> buyAdsRowList = snapshot.data!;
-
-        final buyAdsRow = buyAdsRowList.isNotEmpty ? buyAdsRowList.first : null;
+        final List<AdsRow> buyAdsRowList = snapshot.data!;
+        final AdsRow? buyAdsRow = buyAdsRowList.isNotEmpty ? buyAdsRowList.first : null;
 
         return Scaffold(
           key: scaffoldKey,
@@ -375,7 +374,9 @@ class _AdDetailsWidgetState extends State<AdDetailsWidget> with TickerProviderSt
                             ),
                             child: Container(
                               width: double.infinity,
-                              height: 500.0,
+                              height: 360.0,
+                              clipBehavior: Clip.hardEdge,
+                              decoration: BoxDecoration(),
                               child: Stack(
                                 children: [
                                   PageView(
@@ -383,40 +384,29 @@ class _AdDetailsWidgetState extends State<AdDetailsWidget> with TickerProviderSt
                                         PageController(initialPage: 0),
                                     scrollDirection: Axis.horizontal,
                                     children: [
-                                      FutureBuilder<List<AdsRow>>(
-                                        future: AdsTable().querySingleRow(
-                                          queryFn: (q) => q,
-                                        ),
-                                        builder: (context, snapshot) {
-                                          // Customize what your widget looks like when it's loading.
-                                          if (!snapshot.hasData) {
-                                            return Center(
-                                              child: SizedBox(
-                                                width: 50.0,
-                                                height: 50.0,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                  valueColor:
-                                                      AlwaysStoppedAnimation<
-                                                          Color>(
-                                                    FlutterFlowTheme.of(context)
-                                                        .primary,
-                                                  ),
+                                      ClipRRect(
+                                        borderRadius:
+                                            BorderRadius.circular(18.0),
+                                        child: buyAdsRow?.photoUrl != null && buyAdsRow!.photoUrl!.isNotEmpty
+                                            ? Image.network(
+                                                buyAdsRow.photoUrl!,
+                                                width: double.infinity,
+                                                height: double.infinity,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (context, error, stackTrace) =>
+                                                    Image.asset(
+                                                  'assets/images/error_image.jpg',
+                                                  width: double.infinity,
+                                                  height: double.infinity,
+                                                  fit: BoxFit.cover,
                                                 ),
+                                              )
+                                            : Image.asset(
+                                                'assets/images/error_image.jpg',
+                                                width: double.infinity,
+                                                height: double.infinity,
+                                                fit: BoxFit.cover,
                                               ),
-                                            );
-                                          }
-                                          return ClipRRect(
-                                            borderRadius:
-                                                BorderRadius.circular(18.0),
-                                            child: Image.network(
-                                              'https://plus.unsplash.com/premium_photo-1721830791498-ec809d9d94ec?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8dW5kZXIlMjBjb25zdHJ1Y3Rpb258ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&q=60&w=600',
-                                              width: 100.0,
-                                              height: 100.0,
-                                              fit: BoxFit.cover,
-                                            ),
-                                          );
-                                        },
                                       ),
                                     ],
                                   ),
@@ -588,8 +578,29 @@ class _AdDetailsWidgetState extends State<AdDetailsWidget> with TickerProviderSt
                             ],
                           ),
                           FFButtonWidget(
-                            onPressed: () {
-                              print('Button pressed ...');
+                            onPressed: () async {
+                              final rawContact = buyAdsRow?.contactNumber ?? '';
+                              final phoneNumber = rawContact.replaceAll(
+                                RegExp(r'[^0-9]'),
+                                '',
+                              );
+
+                              // DEBUG: show what number we read
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'DEBUG: raw="$rawContact" cleaned="$phoneNumber"',
+                                  ),
+                                  duration: Duration(milliseconds: 5000),
+                                ),
+                              );
+
+                              if (phoneNumber.isEmpty) return;
+
+                              await launchURL(
+                                'https://api.whatsapp.com/send?phone=$phoneNumber',
+                              );
                             },
                             text: 'BUY ',
                             options: FFButtonOptions(

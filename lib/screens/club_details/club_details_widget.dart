@@ -1006,7 +1006,27 @@ class _ClubDetailsWidgetState extends State<ClubDetailsWidget> {
                       ),
                       FFButtonWidget(
                         onPressed: () async {
-                          await launchURL('https://wa.me/phonenumber');
+                          final rawContact = columnClubsRow?.contact ?? '';
+                          final phoneNumber = rawContact.replaceAll(
+                            RegExp(r'[^0-9]'),
+                            '',
+                          );
+
+                          if (phoneNumber.isEmpty) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'No valid WhatsApp number is available for this club.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
+                          await launchURL(
+                            'https://api.whatsapp.com/send?phone=$phoneNumber',
+                          );
                         },
                         text: 'Join Club',
                         options: FFButtonOptions(

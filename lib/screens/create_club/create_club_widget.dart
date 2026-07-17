@@ -994,17 +994,28 @@ class _CreateClubWidgetState extends State<CreateClubWidget> {
                   ),
                   FFButtonWidget(
                     onPressed: () async {
-                      await ClubsTable().insert({
-                        'id': '',
-                        'name': _model.textController1.text,
-                        'category': _model.textController2.text,
-                        'description': _model.textController3.text,
-                        'head': _model.textController4.text,
-                        'mail': _model.textController5.text,
-                        'contact': _model.textController6.text,
-                        'members': int.tryParse(_model.textController7.text),
-                      });
-                      context.safePop();
+                      try {
+                        await ClubsTable().insert({
+                          'name': _model.textController1.text.trim(),
+                          'category': _model.textController2.text.trim(),
+                          'description': _model.textController3.text.trim(),
+                          'head': _model.textController4.text.trim(),
+                          'mail': _model.textController5.text.trim(),
+                          'contact': _model.textController6.text.trim(),
+                          'members': int.tryParse(_model.textController7.text.trim()) ?? 0,
+                        });
+
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Club added successfully.')),
+                        );
+                        context.safePop();
+                      } catch (error) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Could not add club: $error')),
+                        );
+                      }
                     },
                     text: 'Submit Club Information',
                     options: FFButtonOptions(

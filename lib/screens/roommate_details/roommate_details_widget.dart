@@ -86,10 +86,20 @@ class _RoommateDetailsWidgetState extends State<RoommateDetailsWidget> {
             future: RoommatesTable().queryRows(
               queryFn: (q) => q.eqOrNull(
                 'id',
-                widget!.roommateId,
+                widget.roommateId,
               ),
             ),
             builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text(
+                    'Unable to load room details right now.',
+                    style: FlutterFlowTheme.of(context).bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }
+
               // Customize what your widget looks like when it's loading.
               if (!snapshot.hasData) {
                 return Center(
@@ -106,6 +116,16 @@ class _RoommateDetailsWidgetState extends State<RoommateDetailsWidget> {
               }
               List<RoommatesRow> listViewRoommatesRowList = snapshot.data!;
 
+              if (listViewRoommatesRowList.isEmpty) {
+                return Center(
+                  child: Text(
+                    'Room details not found.',
+                    style: FlutterFlowTheme.of(context).bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }
+
               return ListView.builder(
                 padding: EdgeInsets.zero,
                 scrollDirection: Axis.vertical,
@@ -113,6 +133,14 @@ class _RoommateDetailsWidgetState extends State<RoommateDetailsWidget> {
                 itemBuilder: (context, listViewIndex) {
                   final listViewRoommatesRow =
                       listViewRoommatesRowList[listViewIndex];
+                  final roommateName =
+                      valueOrDefault<String>(listViewRoommatesRow.data['name'] as String?, 'Room');
+                  final roommateLocation =
+                      valueOrDefault<String>(listViewRoommatesRow.data['location'] as String?, 'Location not set');
+                  final roommateBudget =
+                      valueOrDefault<String>(listViewRoommatesRow.data['budget']?.toString(), 'Price');
+                  final roommateImageUrl =
+                      listViewRoommatesRow.data['imageurl'] as String?;
                   return Padding(
                     padding: EdgeInsets.all(16.0),
                     child: Column(
@@ -120,7 +148,7 @@ class _RoommateDetailsWidgetState extends State<RoommateDetailsWidget> {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
-                          listViewRoommatesRow.name,
+                          roommateName,
                           textAlign: TextAlign.center,
                           style: FlutterFlowTheme.of(context)
                               .headlineLarge
@@ -168,14 +196,28 @@ class _RoommateDetailsWidgetState extends State<RoommateDetailsWidget> {
                         ),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(16.0),
-                          child: CachedNetworkImage(
-                            fadeInDuration: Duration(milliseconds: 0),
-                            fadeOutDuration: Duration(milliseconds: 0),
-                            imageUrl: listViewRoommatesRow.imageurl!,
-                            width: double.infinity,
-                            height: 300.0,
-                            fit: BoxFit.cover,
-                          ),
+                          child: roommateImageUrl != null &&
+                                  roommateImageUrl.isNotEmpty
+                              ? CachedNetworkImage(
+                                  fadeInDuration: Duration(milliseconds: 0),
+                                  fadeOutDuration: Duration(milliseconds: 0),
+                                  imageUrl: roommateImageUrl,
+                                  width: double.infinity,
+                                  height: 300.0,
+                                  fit: BoxFit.cover,
+                                )
+                              : Container(
+                                  width: double.infinity,
+                                  height: 300.0,
+                                  color: FlutterFlowTheme.of(context)
+                                      .secondaryBackground,
+                                  child: Icon(
+                                    Icons.person,
+                                    size: 72.0,
+                                    color:
+                                        FlutterFlowTheme.of(context).secondaryText,
+                                  ),
+                                ),
                         ),
                         Row(
                           mainAxisSize: MainAxisSize.max,
@@ -187,7 +229,7 @@ class _RoommateDetailsWidgetState extends State<RoommateDetailsWidget> {
                             ),
                             Expanded(
                               child: Text(
-                                listViewRoommatesRow.location,
+                                roommateLocation,
                                 style: FlutterFlowTheme.of(context)
                                     .bodyLarge
                                     .override(
@@ -270,11 +312,7 @@ class _RoommateDetailsWidgetState extends State<RoommateDetailsWidget> {
                                         padding: EdgeInsetsDirectional.fromSTEB(
                                             0.0, 4.0, 0.0, 0.0),
                                         child: Text(
-                                          valueOrDefault<String>(
-                                            listViewRoommatesRow.budget
-                                                ?.toString(),
-                                            'Price',
-                                          ),
+                                            roommateBudget,
                                           style: FlutterFlowTheme.of(context)
                                               .headlineMedium
                                               .override(

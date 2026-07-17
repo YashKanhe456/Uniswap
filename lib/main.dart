@@ -15,9 +15,13 @@ import 'flutter_flow/nav/nav.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   GoRouter.optionURLReflectsImperativeAPIs = true;
-  usePathUrlStrategy();
+  setUrlStrategy(const HashUrlStrategy());
 
-  await dotenv.load(fileName: '.env');
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (_) {
+    // Allow deployment builds to provide config via --dart-define instead.
+  }
 
   await SupaFlow.initialize();
 

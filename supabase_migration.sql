@@ -17,6 +17,27 @@
 
 create extension if not exists pgcrypto;
 
+-- storage -------------------------------------------------------------------
+-- The Create Ad screen uploads photos to this bucket.  Without the bucket and
+-- object policies, Storage returns a 404/403 even though the database tables
+-- are configured correctly.
+insert into storage.buckets (id, name, public)
+values ('post-images', 'post-images', true)
+on conflict (id) do update set public = excluded.public;
+
+drop policy if exists "post_images_select_all" on storage.objects;
+create policy "post_images_select_all" on storage.objects
+  for select using (bucket_id = 'post-images');
+
+drop policy if exists "post_images_insert_authenticated" on storage.objects;
+create policy "post_images_insert_authenticated" on storage.objects
+  for insert to authenticated with check (bucket_id = 'post-images');
+
+drop policy if exists "post_images_delete_own" on storage.objects;
+create policy "post_images_delete_own" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'post-images' and owner_id = auth.uid()::text);
+
 -- users -----------------------------------------------------------------
 create table if not exists users (
   id uuid primary key default gen_random_uuid(),

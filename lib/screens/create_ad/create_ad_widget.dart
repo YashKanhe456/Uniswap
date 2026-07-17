@@ -101,8 +101,6 @@ class _CreateAdWidgetState extends State<CreateAdWidget> {
                                   final selectedMedia =
                                       await selectMediaWithSourceBottomSheet(
                                     context: context,
-                                    storageFolderPath:
-                                        _model.uploadedFileUrl_uploadDataMx9,
                                     allowPhoto: true,
                                   );
                                   if (selectedMedia != null &&
@@ -111,81 +109,113 @@ class _CreateAdWidgetState extends State<CreateAdWidget> {
                                               m.storagePath, context))) {
                                     safeSetState(() => _model
                                         .isDataUploading_uploadDataMx9 = true);
-                                    var selectedUploadedFiles =
-                                        <FFUploadedFile>[];
-
-                                    var downloadUrls = <String>[];
                                     try {
-                                      selectedUploadedFiles = selectedMedia
-                                          .map((m) => FFUploadedFile(
-                                                name: m.storagePath
-                                                    .split('/')
-                                                    .last,
-                                                bytes: m.bytes,
-                                                height: m.dimensions?.height,
-                                                width: m.dimensions?.width,
-                                                blurHash: m.blurHash,
-                                              ))
-                                          .toList();
+                                      final selectedUploadedFiles =
+                                          selectedMedia
+                                              .map((m) => FFUploadedFile(
+                                                    name: m.storagePath
+                                                        .split('/')
+                                                        .last,
+                                                    bytes: m.bytes,
+                                                    height:
+                                                        m.dimensions?.height,
+                                                    width: m.dimensions?.width,
+                                                    blurHash: m.blurHash,
+                                                  ))
+                                              .toList();
 
-                                      downloadUrls =
+                                      final downloadUrls =
                                           await uploadSupabaseStorageFiles(
                                         bucketName: 'post-images',
                                         selectedFiles: selectedMedia,
                                       );
+
+                                      if (!context.mounted) return;
+                                      if (selectedUploadedFiles.length ==
+                                              selectedMedia.length &&
+                                          downloadUrls.length ==
+                                              selectedMedia.length) {
+                                        safeSetState(() {
+                                          _model.uploadedLocalFile_uploadDataMx9 =
+                                              selectedUploadedFiles.first;
+                                          _model.uploadedFileUrl_uploadDataMx9 =
+                                              downloadUrls.first;
+                                        });
+                                      } else {
+                                        showUploadMessage(
+                                          context,
+                                          'Image upload did not complete. Please try again.',
+                                        );
+                                      }
+                                    } catch (error, stackTrace) {
+                                      debugPrint('Image upload failed: $error');
+                                      debugPrintStack(stackTrace: stackTrace);
+                                      if (context.mounted) {
+                                        showUploadMessage(
+                                          context,
+                                          'Could not upload image: $error',
+                                        );
+                                      }
                                     } finally {
-                                      _model.isDataUploading_uploadDataMx9 =
-                                          false;
-                                    }
-                                    if (selectedUploadedFiles.length ==
-                                            selectedMedia.length &&
-                                        downloadUrls.length ==
-                                            selectedMedia.length) {
-                                      safeSetState(() {
-                                        _model.uploadedLocalFile_uploadDataMx9 =
-                                            selectedUploadedFiles.first;
-                                        _model.uploadedFileUrl_uploadDataMx9 =
-                                            downloadUrls.first;
-                                      });
-                                    } else {
-                                      safeSetState(() {});
-                                      return;
+                                      if (context.mounted) {
+                                        safeSetState(() => _model
+                                                .isDataUploading_uploadDataMx9 =
+                                            false);
+                                      }
                                     }
                                   }
                                 },
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(16.0),
-                                  child: Image.network(
-                                    'https://www.google.com/url?sa=i&url=https%3A%2F%2Fwww.peakpx.com%2Fen%2Fsearch%3Fq%3Dblack%2Bscreen&psig=AOvVaw0FK4KqIb8ESiM6BcBDW3nE&ust=1752904394157000&source=images&cd=vfe&opi=89978449&ved=0CBIQjRxqFwoTCLC2gILcxY4DFQAAAAAdAAAAABAK',
-                                    width: MediaQuery.sizeOf(context).width *
-                                        1.034,
-                                    height:
-                                        MediaQuery.sizeOf(context).height * 1.0,
-                                    fit: BoxFit.cover,
-                                  ),
+                                  child: _model.uploadedFileUrl_uploadDataMx9.isNotEmpty
+                                      ? Image.network(
+                                          _model.uploadedFileUrl_uploadDataMx9,
+                                          width: MediaQuery.sizeOf(context).width * 1.034,
+                                          height: MediaQuery.sizeOf(context).height * 1.0,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : SizedBox(
+                                          width: MediaQuery.sizeOf(context).width * 1.034,
+                                          height: MediaQuery.sizeOf(context).height * 1.0,
+                                        ),
                                 ),
                               ),
                               Align(
                                 alignment: AlignmentDirectional(0.0, 0.0),
-                                child: Padding(
-                                  padding: EdgeInsets.all(16.0),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.add_a_photo,
-                                        color: Colors.white,
-                                        size: 40.0,
-                                      ),
-                                      Text(
-                                        'Upload Image',
-                                        style: FlutterFlowTheme.of(context)
-                                            .bodyLarge
-                                            .override(
-                                              font: GoogleFonts.inter(
+                                child: IgnorePointer(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(16.0),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.add_a_photo,
+                                          color: Colors.white,
+                                          size: 40.0,
+                                        ),
+                                        Text(
+                                          'Upload Image',
+                                          style: FlutterFlowTheme.of(context)
+                                              .bodyLarge
+                                              .override(
+                                                font: GoogleFonts.inter(
+                                                  fontWeight:
+                                                      FlutterFlowTheme.of(
+                                                              context)
+                                                          .bodyLarge
+                                                          .fontWeight,
+                                                  fontStyle:
+                                                      FlutterFlowTheme.of(
+                                                              context)
+                                                          .bodyLarge
+                                                          .fontStyle,
+                                                ),
+                                                color: Colors.white,
+                                                letterSpacing: 0.0,
                                                 fontWeight:
                                                     FlutterFlowTheme.of(context)
                                                         .bodyLarge
@@ -195,19 +225,9 @@ class _CreateAdWidgetState extends State<CreateAdWidget> {
                                                         .bodyLarge
                                                         .fontStyle,
                                               ),
-                                              color: Colors.white,
-                                              letterSpacing: 0.0,
-                                              fontWeight:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyLarge
-                                                      .fontWeight,
-                                              fontStyle:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyLarge
-                                                      .fontStyle,
-                                            ),
-                                      ),
-                                    ],
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -815,13 +835,12 @@ class _CreateAdWidgetState extends State<CreateAdWidget> {
                       FFButtonWidget(
                         onPressed: () async {
                           await AdsTable().insert({
-                            'id': '',
                             'title': _model.textController1.text,
                             'description': _model.textController2.text,
                             'price': int.tryParse(_model.textController4.text),
                             'location': _model.textController3.text,
                             'contact_number': _model.textController5.text,
-                            'user_id': '',
+                            'user_id': currentUserUid,
                             'photo_url': _model.uploadedFileUrl_uploadDataMx9,
                           });
                           context.safePop();

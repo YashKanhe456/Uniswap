@@ -511,7 +511,6 @@ class _CreateRoommateListingWidgetState extends State<CreateRoommateListingWidge
                   FFButtonWidget(
                     onPressed: () async {
                       await RoommatesTable().insert({
-                        'id': '',
                         'name': _model.textController1.text,
                         'location': _model.textController2.text,
                         'budget': int.tryParse(_model.textController3.text),

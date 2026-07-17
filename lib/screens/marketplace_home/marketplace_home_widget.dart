@@ -6,7 +6,6 @@ import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_web_view.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
 import 'dart:ui';
-import '/flutter_flow/random_data_util.dart' as random_data;
 import '/index.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -28,10 +27,32 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
 
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
+  late Future<List<AdsRow>> _adsFuture;
+  List<AdsRow>? _ads;
+
+  void _refreshAds() {
+    setState(() {
+      _adsFuture = AdsTable().queryRows(
+        queryFn: (q) => q.order('id', ascending: false),
+      );
+      _ads = null;
+    });
+  }
+
+  void _deleteAd(AdsRow ad) {
+    setState(() {
+      _ads!.removeWhere((a) => a.id == ad.id);
+    });
+    AdsTable().delete(matchingRows: (q) => q.eq('id', ad.id));
+  }
+
   @override
   void initState() {
     super.initState();
     _model = createModel(context, () => MarketplaceHomeModel());
+    _adsFuture = AdsTable().queryRows(
+      queryFn: (q) => q.order('id', ascending: false),
+    );
 
     _model.textController ??= TextEditingController();
     _model.textFieldFocusNode ??= FocusNode();
@@ -60,29 +81,7 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<AdsRow>>(
-      future: AdsTable().querySingleRow(
-        queryFn: (q) => q,
-      ),
-      builder: (context, snapshot) {
-        // Customize what your widget looks like when it's loading.
-        if (!snapshot.hasData) {
-          return Scaffold(
-            backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
-            body: Center(
-              child: SizedBox(
-                width: 50.0,
-                height: 50.0,
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    FlutterFlowTheme.of(context).primary,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }
-        return GestureDetector(
+    return GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
             FocusManager.instance.primaryFocus?.unfocus();
@@ -397,39 +396,44 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
                                             mainAxisSize: MainAxisSize.max,
                                             children: [
                                               FutureBuilder<List<AdsRow>>(
-                                                future:
-                                                    AdsTable().querySingleRow(
-                                                  queryFn: (q) => q.eqOrNull(
-                                                    'id',
-                                                    '',
-                                                  ),
-                                                ),
+                                                future: _adsFuture,
                                                 builder: (context, snapshot) {
-                                                  // Customize what your widget looks like when it's loading.
                                                   if (!snapshot.hasData) {
-                                                    return Image.asset(
-                                                      '',
+                                                    return Center(
+                                                      child: Padding(
+                                                        padding: EdgeInsets.all(32.0),
+                                                        child: CircularProgressIndicator(
+                                                          valueColor: AlwaysStoppedAnimation<Color>(
+                                                            FlutterFlowTheme.of(context).primary,
+                                                          ),
+                                                        ),
+                                                      ),
                                                     );
                                                   }
-                                                  List<AdsRow>
-                                                      listViewAdsRowList =
-                                                      snapshot.data!;
-
-                                                  final listViewAdsRow =
-                                                      listViewAdsRowList
-                                                              .isNotEmpty
-                                                          ? listViewAdsRowList
-                                                              .first
-                                                          : null;
-
+                                                  if (_ads == null) {
+                                                    _ads = snapshot.data!
+                                                      .where((row) => row.photoUrl != null && row.photoUrl!.isNotEmpty)
+                                                      .toList();
+                                                  }
+                                                  final List<AdsRow> listViewAdsRowList = _ads!;
+                                                  if (listViewAdsRowList.isEmpty) {
+                                                    return Center(
+                                                      child: Padding(
+                                                        padding: EdgeInsets.all(32.0),
+                                                        child: Text(
+                                                          'No listings yet. Be the first to post!',
+                                                          style: FlutterFlowTheme.of(context).bodyMedium,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
                                                   return ListView(
-                                                    padding: EdgeInsets.zero,
-                                                    primary: false,
-                                                    shrinkWrap: true,
-                                                    scrollDirection:
-                                                        Axis.vertical,
-                                                    children: [
-                                                      Container(
+    padding: EdgeInsets.zero,
+    primary: false,
+    shrinkWrap: true,
+    scrollDirection: Axis.vertical,
+    children: listViewAdsRowList.map((listViewAdsRow) {
+        return Container(
                                                         width: double.infinity,
                                                         decoration:
                                                             BoxDecoration(
@@ -491,7 +495,7 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
                                                                               {
                                                                             'ref':
                                                                                 serializeParam(
-                                                                              '',
+                                                                              listViewAdsRow.id,
                                                                               ParamType.String,
                                                                             ),
                                                                           }.withoutNulls,
@@ -512,11 +516,9 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
                                                                             BorderRadius.circular(16.0),
                                                                         child: Image
                                                                             .network(
-                                                                          random_data
-                                                                              .randomImageUrl(
-                                                                            0,
-                                                                            0,
-                                                                          ),
+                                                                          listViewAdsRow.photoUrl != null && listViewAdsRow.photoUrl!.isNotEmpty
+                                                                              ? listViewAdsRow.photoUrl!
+                                                                              : 'assets/images/error_image.jpg',
                                                                           width:
                                                                               double.infinity,
                                                                           height:
@@ -555,7 +557,7 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
                                                                         Text(
                                                                           valueOrDefault<
                                                                               String>(
-                                                                            listViewAdsRow?.title,
+                                                                            listViewAdsRow.title,
                                                                             'title',
                                                                           ),
                                                                           style: FlutterFlowTheme.of(context)
@@ -579,7 +581,7 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
                                                                           child:
                                                                               Text(
                                                                             valueOrDefault<String>(
-                                                                              listViewAdsRow?.price?.toString(),
+                                                                              listViewAdsRow.price?.toString(),
                                                                               'price',
                                                                             ),
                                                                             style: FlutterFlowTheme.of(context).titleLarge.override(
@@ -615,7 +617,7 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
                                                                           child:
                                                                               Text(
                                                                             valueOrDefault<String>(
-                                                                              listViewAdsRow?.description,
+                                                                              listViewAdsRow.description,
                                                                               'description',
                                                                             ),
                                                                             style: FlutterFlowTheme.of(context).labelMedium.override(
@@ -660,192 +662,61 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
                                                                       ],
                                                                     ),
                                                                   ),
+                                                                  Padding(
+                                                                    padding: EdgeInsetsDirectional.fromSTEB(16.0, 4.0, 16.0, 4.0),
+                                                                    child: Row(
+                                                                      mainAxisAlignment: MainAxisAlignment.end,
+                                                                      children: [
+                                                                        GestureDetector(
+                                                                          onTap: () async {
+                                                                            final confirmed = await showDialog<bool>(
+                                                                              context: context,
+                                                                              builder: (ctx) => AlertDialog(
+                                                                                title: const Text('Delete Listing'),
+                                                                                content: Text('Delete "${listViewAdsRow.title}"? This cannot be undone.'),
+                                                                                actions: [
+                                                                                  TextButton(
+                                                                                    onPressed: () => Navigator.pop(ctx, false),
+                                                                                    child: const Text('Cancel'),
+                                                                                  ),
+                                                                                  TextButton(
+                                                                                    onPressed: () => Navigator.pop(ctx, true),
+                                                                                    child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                                                                  ),
+                                                                                ],
+                                                                              ),
+                                                                            );
+                                                                            if (confirmed == true) {
+                                                                              _deleteAd(listViewAdsRow);
+                                                                            }
+                                                                          },
+                                                                          child: Container(
+                                                                            padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
+                                                                            decoration: BoxDecoration(
+                                                                              color: Colors.red.withOpacity(0.1),
+                                                                              borderRadius: BorderRadius.circular(8.0),
+                                                                            ),
+                                                                            child: Row(
+                                                                              mainAxisSize: MainAxisSize.min,
+                                                                              children: const [
+                                                                                Icon(Icons.delete_outline, color: Colors.red, size: 16.0),
+                                                                                SizedBox(width: 4.0),
+                                                                                Text('Delete', style: TextStyle(color: Colors.red, fontSize: 12.0)),
+                                                                              ],
+                                                                            ),
+                                                                          ),
+                                                                        ),
+                                                                      ],
+                                                                    ),
+                                                                  ),
                                                                 ],
                                                               ),
                                                             ),
                                                           ),
                                                         ),
-                                                      ),
-                                                      Container(
-                                                        width: double.infinity,
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .secondaryBackground,
-                                                        ),
-                                                        child: Padding(
-                                                          padding:
-                                                              EdgeInsetsDirectional
-                                                                  .fromSTEB(
-                                                                      0.0,
-                                                                      0.0,
-                                                                      0.0,
-                                                                      12.0),
-                                                          child: Column(
-                                                            mainAxisSize:
-                                                                MainAxisSize
-                                                                    .max,
-                                                            crossAxisAlignment:
-                                                                CrossAxisAlignment
-                                                                    .start,
-                                                            children: [
-                                                              Padding(
-                                                                padding: EdgeInsetsDirectional
-                                                                    .fromSTEB(
-                                                                        16.0,
-                                                                        8.0,
-                                                                        16.0,
-                                                                        12.0),
-                                                                child:
-                                                                    ClipRRect(
-                                                                  borderRadius:
-                                                                      BorderRadius
-                                                                          .circular(
-                                                                              16.0),
-                                                                  child: Image
-                                                                      .network(
-                                                                    'https://source.unsplash.com/random/1280x720?beach&5',
-                                                                    width: double
-                                                                        .infinity,
-                                                                    height:
-                                                                        230.0,
-                                                                    fit: BoxFit
-                                                                        .cover,
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                              Padding(
-                                                                padding: EdgeInsetsDirectional
-                                                                    .fromSTEB(
-                                                                        16.0,
-                                                                        0.0,
-                                                                        16.0,
-                                                                        4.0),
-                                                                child: Row(
-                                                                  mainAxisSize:
-                                                                      MainAxisSize
-                                                                          .max,
-                                                                  mainAxisAlignment:
-                                                                      MainAxisAlignment
-                                                                          .spaceBetween,
-                                                                  children: [
-                                                                    Text(
-                                                                      'Maidstone, San Antonio, Tx.',
-                                                                      style: FlutterFlowTheme.of(
-                                                                              context)
-                                                                          .bodyLarge
-                                                                          .override(
-                                                                            font:
-                                                                                GoogleFonts.inter(
-                                                                              fontWeight: FlutterFlowTheme.of(context).bodyLarge.fontWeight,
-                                                                              fontStyle: FlutterFlowTheme.of(context).bodyLarge.fontStyle,
-                                                                            ),
-                                                                            letterSpacing:
-                                                                                0.0,
-                                                                            fontWeight:
-                                                                                FlutterFlowTheme.of(context).bodyLarge.fontWeight,
-                                                                            fontStyle:
-                                                                                FlutterFlowTheme.of(context).bodyLarge.fontStyle,
-                                                                          ),
-                                                                    ),
-                                                                    Padding(
-                                                                      padding: EdgeInsetsDirectional.fromSTEB(
-                                                                          16.0,
-                                                                          0.0,
-                                                                          0.0,
-                                                                          0.0),
-                                                                      child:
-                                                                          Text(
-                                                                        '\$210/night',
-                                                                        style: FlutterFlowTheme.of(context)
-                                                                            .titleLarge
-                                                                            .override(
-                                                                              font: GoogleFonts.sora(
-                                                                                fontWeight: FlutterFlowTheme.of(context).titleLarge.fontWeight,
-                                                                                fontStyle: FlutterFlowTheme.of(context).titleLarge.fontStyle,
-                                                                              ),
-                                                                              letterSpacing: 0.0,
-                                                                              fontWeight: FlutterFlowTheme.of(context).titleLarge.fontWeight,
-                                                                              fontStyle: FlutterFlowTheme.of(context).titleLarge.fontStyle,
-                                                                            ),
-                                                                      ),
-                                                                    ),
-                                                                  ],
-                                                                ),
-                                                              ),
-                                                              Padding(
-                                                                padding: EdgeInsetsDirectional
-                                                                    .fromSTEB(
-                                                                        16.0,
-                                                                        0.0,
-                                                                        16.0,
-                                                                        4.0),
-                                                                child: Row(
-                                                                  mainAxisSize:
-                                                                      MainAxisSize
-                                                                          .max,
-                                                                  mainAxisAlignment:
-                                                                      MainAxisAlignment
-                                                                          .spaceBetween,
-                                                                  children: [
-                                                                    Expanded(
-                                                                      child:
-                                                                          Text(
-                                                                        '32 miles away',
-                                                                        style: FlutterFlowTheme.of(context)
-                                                                            .labelMedium
-                                                                            .override(
-                                                                              font: GoogleFonts.inter(
-                                                                                fontWeight: FlutterFlowTheme.of(context).labelMedium.fontWeight,
-                                                                                fontStyle: FlutterFlowTheme.of(context).labelMedium.fontStyle,
-                                                                              ),
-                                                                              letterSpacing: 0.0,
-                                                                              fontWeight: FlutterFlowTheme.of(context).labelMedium.fontWeight,
-                                                                              fontStyle: FlutterFlowTheme.of(context).labelMedium.fontStyle,
-                                                                            ),
-                                                                      ),
-                                                                    ),
-                                                                    Padding(
-                                                                      padding: EdgeInsetsDirectional.fromSTEB(
-                                                                          16.0,
-                                                                          4.0,
-                                                                          4.0,
-                                                                          0.0),
-                                                                      child:
-                                                                          Text(
-                                                                        '4.25',
-                                                                        style: FlutterFlowTheme.of(context)
-                                                                            .labelMedium
-                                                                            .override(
-                                                                              font: GoogleFonts.inter(
-                                                                                fontWeight: FlutterFlowTheme.of(context).labelMedium.fontWeight,
-                                                                                fontStyle: FlutterFlowTheme.of(context).labelMedium.fontStyle,
-                                                                              ),
-                                                                              letterSpacing: 0.0,
-                                                                              fontWeight: FlutterFlowTheme.of(context).labelMedium.fontWeight,
-                                                                              fontStyle: FlutterFlowTheme.of(context).labelMedium.fontStyle,
-                                                                            ),
-                                                                      ),
-                                                                    ),
-                                                                    Icon(
-                                                                      Icons
-                                                                          .star_rounded,
-                                                                      color: FlutterFlowTheme.of(
-                                                                              context)
-                                                                          .secondaryText,
-                                                                      size:
-                                                                          24.0,
-                                                                    ),
-                                                                  ],
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  );
+                                                      );
+    }).toList(),
+);
                                                 },
                                               ),
                                             ],
@@ -2066,7 +1937,5 @@ class _MarketplaceHomeWidgetState extends State<MarketplaceHomeWidget> with Tick
             ),
           ),
         );
-      },
-    );
   }
 }

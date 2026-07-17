@@ -39,10 +39,15 @@ class _RoommatesWidgetState extends State<RoommatesWidget>
 
   final animationsMap = <String, AnimationInfo>{};
 
+  late Future<List<RoommatesRow>> _roommatesFuture;
+  List<RoommatesRow>? _roommates;
+
   @override
   void initState() {
     super.initState();
     _model = createModel(context, () => RoommatesModel());
+    _roommatesFuture = RoommatesTable().queryRows(queryFn: (q) => q);
+
 
     animationsMap.addAll({
       'iconButtonOnPageLoadAnimation': AnimationInfo(
@@ -62,6 +67,20 @@ class _RoommatesWidgetState extends State<RoommatesWidget>
     WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
+  void _refreshRoommates() {
+    setState(() {
+      _roommatesFuture = RoommatesTable().queryRows(queryFn: (q) => q);
+      _roommates = null;
+    });
+  }
+
+  void _deleteRoommate(RoommatesRow row) {
+    setState(() {
+      _roommates!.removeWhere((r) => r.id == row.id);
+    });
+    RoommatesTable().delete(matchingRows: (q) => q.eq('id', row.id));
+  }
+
   @override
   void dispose() {
     _model.dispose();
@@ -72,9 +91,7 @@ class _RoommatesWidgetState extends State<RoommatesWidget>
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<RoommatesRow>>(
-      future: RoommatesTable().queryRows(
-        queryFn: (q) => q,
-      ),
+      future: _roommatesFuture,
       builder: (context, snapshot) {
         // Customize what your widget looks like when it's loading.
         if (!snapshot.hasData) {
@@ -104,6 +121,20 @@ class _RoommatesWidgetState extends State<RoommatesWidget>
             appBar: AppBar(
               backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
               automaticallyImplyLeading: false,
+              leading: FlutterFlowIconButton(
+                borderColor: Colors.transparent,
+                borderRadius: 20.0,
+                borderWidth: 1.0,
+                buttonSize: 40.0,
+                icon: Icon(
+                  Icons.arrow_back_rounded,
+                  color: FlutterFlowTheme.of(context).primaryText,
+                  size: 24.0,
+                ),
+                onPressed: () async {
+                  context.safePop();
+                },
+              ),
               title: Text(
                 'Roommates',
                 style: FlutterFlowTheme.of(context).headlineMedium.override(
@@ -155,10 +186,21 @@ class _RoommatesWidgetState extends State<RoommatesWidget>
                           padding: EdgeInsetsDirectional.fromSTEB(
                               16.0, 0.0, 16.0, 0.0),
                           child: FutureBuilder<List<RoommatesRow>>(
-                            future: RoommatesTable().queryRows(
-                              queryFn: (q) => q,
-                            ),
+                            future: _roommatesFuture,
                             builder: (context, snapshot) {
+                                if (snapshot.hasError) {
+                                  return Padding(
+                                    padding:
+                                        EdgeInsets.symmetric(vertical: 24.0),
+                                    child: Center(
+                                      child: Text(
+                                        'Unable to load roommates right now.',
+                                        style: FlutterFlowTheme.of(context)
+                                            .bodyMedium,
+                                      ),
+                                    ),
+                                  );
+                                }
                               // Customize what your widget looks like when it's loading.
                               if (!snapshot.hasData) {
                                 return Center(
@@ -173,8 +215,24 @@ class _RoommatesWidgetState extends State<RoommatesWidget>
                                   ),
                                 );
                               }
-                              List<RoommatesRow> listViewRoommatesRowList =
-                                  snapshot.data!;
+                              if (_roommates == null) {
+                                _roommates = List.from(snapshot.data!);
+                              }
+                              List<RoommatesRow> listViewRoommatesRowList = _roommates!;
+
+                              if (listViewRoommatesRowList.isEmpty) {
+                                return Padding(
+                                  padding:
+                                      EdgeInsets.symmetric(vertical: 24.0),
+                                  child: Center(
+                                    child: Text(
+                                      'No roommates found yet.',
+                                      style: FlutterFlowTheme.of(context)
+                                          .bodyMedium,
+                                    ),
+                                  ),
+                                );
+                              }
 
                               return ListView.separated(
                                 padding: EdgeInsets.fromLTRB(
@@ -391,6 +449,48 @@ class _RoommatesWidgetState extends State<RoommatesWidget>
                                                         SizedBox(height: 8.0)),
                                                   ),
                                                 ),
+                                                GestureDetector(
+                                                  onTap: () async {
+                                                    final confirmed = await showDialog<bool>(
+                                                      context: context,
+                                                      builder: (ctx) => AlertDialog(
+                                                        title: const Text('Delete Listing'),
+                                                        content: Text(
+                                                            'Delete "${listViewRoommatesRow.name}"? This cannot be undone.'),
+                                                        actions: [
+                                                          TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(ctx, false),
+                                                            child: const Text('Cancel'),
+                                                          ),
+                                                          TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(ctx, true),
+                                                            child: const Text('Delete',
+                                                                style: TextStyle(
+                                                                    color: Colors.red)),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    );
+                                                    if (confirmed == true) {
+                                                      _deleteRoommate(listViewRoommatesRow);
+                                                    }
+                                                  },
+                                                  child: Container(
+                                                    width: 36.0,
+                                                    height: 36.0,
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.red.withOpacity(0.1),
+                                                      borderRadius: BorderRadius.circular(8.0),
+                                                    ),
+                                                    child: const Icon(
+                                                      Icons.delete_outline,
+                                                      color: Colors.red,
+                                                      size: 20.0,
+                                                    ),
+                                                  ),
+                                                ),
                                               ].divide(SizedBox(width: 12.0)),
                                             ),
                                           ],
@@ -421,7 +521,8 @@ class _RoommatesWidgetState extends State<RoommatesWidget>
                           size: 24.0,
                         ),
                         onPressed: () async {
-                          context.pushNamed(CreateRoommateListingWidget.routeName);
+                          context.pushNamed(CreateRoommateListingWidget.routeName)
+                              .then((_) => _refreshRoommates());
                         },
                       ).animateOnPageLoad(
                           animationsMap['iconButtonOnPageLoadAnimation']!),

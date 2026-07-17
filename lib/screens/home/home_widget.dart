@@ -83,7 +83,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                   hoverColor: Colors.transparent,
                   highlightColor: Colors.transparent,
                   onTap: () async {
-                    context.pushNamed(MarketplaceHomeWidget.routeName);
+                    context.goNamed(MarketplaceHomeWidget.routeName);
                   },
                   child: Container(
                     width: double.infinity,
@@ -192,7 +192,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                   hoverColor: Colors.transparent,
                   highlightColor: Colors.transparent,
                   onTap: () async {
-                    context.pushNamed(ClubsWidget.routeName);
+                    context.goNamed(ClubsWidget.routeName);
                   },
                   child: Container(
                     width: double.infinity,
@@ -301,7 +301,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                   hoverColor: Colors.transparent,
                   highlightColor: Colors.transparent,
                   onTap: () async {
-                    context.pushNamed(
+                    context.goNamed(
                       RoommatesWidget.routeName,
                       queryParameters: {
                         'roommateId': serializeParam(
